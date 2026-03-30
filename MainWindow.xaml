@@ -1,0 +1,580 @@
+<Window x:Class="kode.FileSplitMerge.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:conv="clr-namespace:kode.FileSplitMerge.Converters"
+        Title="kode · File Split &amp; Merge"
+        Width="980" Height="700"
+        MinWidth="740" MinHeight="520"
+        Background="#FF0F1117"
+        Foreground="#FFD4DCF0"
+        FontFamily="Segoe UI">
+
+    <Window.Resources>
+        <conv:BoolToVisibilityConverter       x:Key="BoolToVis"/>
+        <conv:InverseBoolToVisibilityConverter x:Key="InvBoolToVis"/>
+        <conv:InverseBoolConverter            x:Key="InvBool"/>
+        <conv:BoolToStatusBrushConverter      x:Key="BoolToStatusBrush"/>
+
+        <Style x:Key="SectionLabel" TargetType="TextBlock">
+            <Setter Property="FontFamily"   Value="Segoe UI"/>
+            <Setter Property="FontSize"     Value="10.5"/>
+            <Setter Property="FontWeight"   Value="Bold"/>
+            <Setter Property="Foreground"   Value="#FF6B748E"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+
+        <Style x:Key="InfoText" TargetType="TextBlock">
+            <Setter Property="FontFamily"   Value="Consolas"/>
+            <Setter Property="FontSize"     Value="11.5"/>
+            <Setter Property="Foreground"   Value="#FF6B748E"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+
+        <!-- Inline DataGrid editing TextBox -->
+        <Style x:Key="EditTextBox" TargetType="TextBox"
+               BasedOn="{StaticResource {x:Type TextBox}}">
+            <Setter Property="Padding"    Value="4,3"/>
+            <Setter Property="Margin"     Value="0"/>
+            <Setter Property="Background" Value="#FF1A2040"/>
+        </Style>
+
+        <!-- Shared DataGrid cell text style: base -->
+        <Style x:Key="CellBase" TargetType="TextBlock">
+            <Setter Property="FontFamily"        Value="Consolas"/>
+            <Setter Property="FontSize"          Value="12"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Padding"           Value="4,9"/>
+        </Style>
+
+        <!-- Accent button for open-folder -->
+        <Style x:Key="GhostAccentButton" BasedOn="{StaticResource GhostButton}" TargetType="Button">
+            <Setter Property="Foreground" Value="#FF4F8EF7"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <TabControl>
+
+            <!-- ═══════════════════════════════════════════ SPLIT TAB -->
+            <TabItem Header="SPLIT">
+                <Grid DataContext="{Binding SplitVm, RelativeSource={RelativeSource AncestorType=Window}}"
+                      AllowDrop="True"
+                      DragOver="SplitDrop_DragOver"
+                      Drop="SplitDrop_Drop">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- content -->
+                    <Grid Grid.Row="0" Margin="28,22,28,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>  <!-- 0  section label  -->
+                            <RowDefinition Height="6"/>     <!-- 1  gap            -->
+                            <RowDefinition Height="Auto"/>  <!-- 2  source row     -->
+                            <RowDefinition Height="6"/>     <!-- 3                 -->
+                            <RowDefinition Height="Auto"/>  <!-- 4  file info      -->
+                            <RowDefinition Height="18"/>    <!-- 5  gap            -->
+                            <RowDefinition Height="Auto"/>  <!-- 6  options label  -->
+                            <RowDefinition Height="12"/>    <!-- 7                 -->
+                            <RowDefinition Height="Auto"/>  <!-- 8  options row    -->
+                            <RowDefinition Height="18"/>    <!-- 9                 -->
+                            <RowDefinition Height="Auto"/>  <!-- 10 parts label    -->
+                            <RowDefinition Height="10"/>    <!-- 11                -->
+                            <RowDefinition Height="*" MinHeight="120"/> <!-- 12 grid -->
+                            <RowDefinition Height="8"/>     <!-- 13                -->
+                            <RowDefinition Height="Auto"/>  <!-- 14 part count     -->
+                        </Grid.RowDefinitions>
+
+                        <!-- SOURCE FILE ─────────────────────────────────────── -->
+                        <StackPanel Grid.Row="0" Orientation="Horizontal">
+                            <Rectangle Width="3" Height="12" Fill="#FF4F8EF7"
+                                       RadiusX="1.5" RadiusY="1.5" Margin="0,0,9,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="SOURCE FILE" Style="{StaticResource SectionLabel}"/>
+                            <TextBlock Text="  — or drag a file anywhere into this tab"
+                                       FontSize="10.5" FontFamily="Segoe UI"
+                                       Foreground="#FF2D3348" VerticalAlignment="Center"/>
+                        </StackPanel>
+
+                        <Grid Grid.Row="2">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="8"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBox Grid.Column="0" Height="34"
+                                     Text="{Binding SourceFilePath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                     IsEnabled="{Binding IsRunning, Converter={StaticResource InvBool}}"/>
+                            <Button Grid.Column="2" Content="Browse…" Height="34" Padding="16,0"
+                                    Style="{StaticResource SecondaryButton}"
+                                    Command="{Binding BrowseSourceCommand}"/>
+                        </Grid>
+
+                        <TextBlock Grid.Row="4" Margin="2,0,0,0"
+                                   Text="{Binding SourceFileInfo}"
+                                   Style="{StaticResource InfoText}"/>
+
+                        <!-- OPTIONS ──────────────────────────────────────────── -->
+                        <StackPanel Grid.Row="6" Orientation="Horizontal">
+                            <Rectangle Width="3" Height="12" Fill="#FF4F8EF7"
+                                       RadiusX="1.5" RadiusY="1.5" Margin="0,0,9,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="OPTIONS" Style="{StaticResource SectionLabel}"/>
+                        </StackPanel>
+
+                        <Grid Grid.Row="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="32"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="8"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="8"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- split count spinner -->
+                            <StackPanel Grid.Column="0" Orientation="Horizontal">
+                                <TextBlock Text="Split into" Foreground="#FF8E98B5"
+                                           FontSize="12.5" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <Border Background="#FF1E2230" BorderBrush="#FF2D3348"
+                                        BorderThickness="1" CornerRadius="4" Height="34">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="56"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox Grid.Column="0"
+                                                 BorderThickness="0" Background="Transparent"
+                                                 HorizontalContentAlignment="Center"
+                                                 VerticalContentAlignment="Center"
+                                                 FontSize="16" FontWeight="SemiBold"
+                                                 IsEnabled="{Binding IsRunning, Converter={StaticResource InvBool}}">
+                                            <TextBox.Text>
+                                                <Binding Path="SplitCount" Mode="TwoWay"
+                                                         UpdateSourceTrigger="LostFocus"
+                                                         ValidatesOnExceptions="True"
+                                                         StringFormat="D"/>
+                                            </TextBox.Text>
+                                        </TextBox>
+                                        <StackPanel Grid.Column="1">
+                                            <RepeatButton Style="{StaticResource SpinButton}" Content="▲" Height="17"
+                                                          Command="{Binding IncrementSplitCountCommand}"
+                                                          IsEnabled="{Binding IsRunning, Converter={StaticResource InvBool}}"/>
+                                            <RepeatButton Style="{StaticResource SpinButton}" Content="▼" Height="17"
+                                                          Command="{Binding DecrementSplitCountCommand}"
+                                                          IsEnabled="{Binding IsRunning, Converter={StaticResource InvBool}}"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                                <TextBlock Text="parts" Foreground="#FF6B748E"
+                                           FontSize="12.5" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                            </StackPanel>
+
+                            <TextBlock Grid.Column="2" Text="Output folder" Foreground="#FF8E98B5"
+                                       FontSize="12.5" VerticalAlignment="Center"/>
+                            <TextBox Grid.Column="4" Height="34"
+                                     Text="{Binding OutputDirectory, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                     IsEnabled="{Binding IsRunning, Converter={StaticResource InvBool}}"/>
+                            <Button Grid.Column="6" Content="Browse…" Height="34" Padding="16,0"
+                                    Style="{StaticResource SecondaryButton}"
+                                    Command="{Binding BrowseOutputCommand}"
+                                    IsEnabled="{Binding IsRunning, Converter={StaticResource InvBool}}"/>
+                        </Grid>
+
+                        <!-- OUTPUT PARTS ──────────────────────────────────────── -->
+                        <Grid Grid.Row="10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Orientation="Horizontal">
+                                <Rectangle Width="3" Height="12" Fill="#FF4F8EF7"
+                                           RadiusX="1.5" RadiusY="1.5" Margin="0,0,9,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="OUTPUT PARTS" Style="{StaticResource SectionLabel}"/>
+                            </StackPanel>
+                            <TextBlock Grid.Column="2" VerticalAlignment="Center"
+                                       FontSize="10.5" FontFamily="Segoe UI" Foreground="#FF2D3348"
+                                       Text="Double-click a name cell to rename"/>
+                        </Grid>
+
+                        <Border Grid.Row="12" BorderBrush="#FF2D3348" BorderThickness="1"
+                                CornerRadius="5" ClipToBounds="True">
+                            <DataGrid ItemsSource="{Binding SplitParts}"
+                                      IsEnabled="{Binding IsRunning, Converter={StaticResource InvBool}}">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="#" Binding="{Binding PartNumber}"
+                                                        IsReadOnly="True" Width="48">
+                                        <DataGridTextColumn.ElementStyle>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource CellBase}">
+                                                <Setter Property="Foreground" Value="#FF3A4060"/>
+                                                <Setter Property="HorizontalAlignment" Value="Center"/>
+                                            </Style>
+                                        </DataGridTextColumn.ElementStyle>
+                                    </DataGridTextColumn>
+
+                                    <DataGridTextColumn Header="File Name"
+                                                        Binding="{Binding FileName, UpdateSourceTrigger=PropertyChanged}"
+                                                        Width="*">
+                                        <DataGridTextColumn.ElementStyle>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource CellBase}">
+                                                <Setter Property="Foreground" Value="#FFD4DCF0"/>
+                                                <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                            </Style>
+                                        </DataGridTextColumn.ElementStyle>
+                                        <DataGridTextColumn.EditingElementStyle>
+                                            <Style TargetType="TextBox" BasedOn="{StaticResource EditTextBox}"/>
+                                        </DataGridTextColumn.EditingElementStyle>
+                                    </DataGridTextColumn>
+
+                                    <DataGridTextColumn Header="Size" Binding="{Binding SizeDisplay}"
+                                                        IsReadOnly="True" Width="100">
+                                        <DataGridTextColumn.ElementStyle>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource CellBase}">
+                                                <Setter Property="Foreground" Value="#FF6B748E"/>
+                                                <Setter Property="HorizontalAlignment" Value="Right"/>
+                                                <Setter Property="Padding" Value="0,9,12,9"/>
+                                            </Style>
+                                        </DataGridTextColumn.ElementStyle>
+                                    </DataGridTextColumn>
+
+                                    <DataGridTextColumn Header="Output Path"
+                                                        Binding="{Binding FullOutputPath}"
+                                                        IsReadOnly="True" Width="300">
+                                        <DataGridTextColumn.ElementStyle>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource CellBase}">
+                                                <Setter Property="Foreground" Value="#FF3A4060"/>
+                                                <Setter Property="FontSize" Value="11"/>
+                                                <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                            </Style>
+                                        </DataGridTextColumn.ElementStyle>
+                                    </DataGridTextColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Border>
+
+                        <TextBlock Grid.Row="14"
+                                   Text="{Binding SplitParts.Count, StringFormat='{}  {0} part(s) configured'}"
+                                   Foreground="#FF3A4060" FontFamily="Consolas" FontSize="11"
+                                   VerticalAlignment="Center"/>
+                    </Grid>
+
+                    <!-- STATUS BAR (split) ──────────────────────────────────── -->
+                    <Border Grid.Row="1" Background="#FF181B24"
+                            BorderBrush="#FF2D3348" BorderThickness="0,1,0,0"
+                            Padding="28,12,28,12">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="4"/>
+                                <RowDefinition Height="10"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <!-- progress / complete bar -->
+                            <ProgressBar Grid.Row="0" Minimum="0" Maximum="1"
+                                         Value="{Binding Progress}"
+                                         Visibility="{Binding IsRunning, Converter={StaticResource BoolToVis}}"/>
+                            <Border Grid.Row="0" CornerRadius="2" Height="4" Background="#FF2DD4A0"
+                                    Visibility="{Binding IsComplete, Converter={StaticResource BoolToVis}}"/>
+
+                            <Grid Grid.Row="2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+
+                                <TextBlock Grid.Column="0"
+                                           Text="{Binding StatusMessage}"
+                                           FontFamily="Segoe UI" FontSize="12"
+                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                           Foreground="{Binding HasError, Converter={StaticResource BoolToStatusBrush}}"/>
+
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="16,0,0,0">
+                                    <!-- "Open folder" appears only after success -->
+                                    <Button Content="📂  Open Folder"
+                                            Style="{StaticResource GhostAccentButton}"
+                                            Command="{Binding OpenOutputFolderCommand}"
+                                            Visibility="{Binding IsComplete, Converter={StaticResource BoolToVis}}"
+                                            Margin="0,0,10,0" Padding="12,6"/>
+                                    <Button Content="Cancel"
+                                            Style="{StaticResource GhostButton}"
+                                            Command="{Binding CancelCommand}"
+                                            Visibility="{Binding IsRunning, Converter={StaticResource BoolToVis}}"
+                                            Margin="0,0,8,0"/>
+                                    <Button Content="Split Files"
+                                            Style="{StaticResource PrimaryButton}"
+                                            Command="{Binding SplitCommand}"/>
+                                </StackPanel>
+                            </Grid>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+
+            <!-- ═══════════════════════════════════════════ MERGE TAB -->
+            <TabItem Header="MERGE">
+                <Grid DataContext="{Binding MergeVm, RelativeSource={RelativeSource AncestorType=Window}}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- TOOLBAR ──────────────────────────────────────────────── -->
+                    <Border Grid.Row="0" Background="#FF181B24"
+                            BorderBrush="#FF2D3348" BorderThickness="0,0,0,1"
+                            Padding="20,10">
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="＋  Add Files"
+                                    Style="{StaticResource SecondaryButton}"
+                                    Command="{Binding AddFilesCommand}"
+                                    IsEnabled="{Binding IsRunning, Converter={StaticResource InvBool}}"
+                                    Padding="14,7"/>
+                            <Rectangle Width="1" Fill="#FF2D3348" Margin="12,4"/>
+                            <Button Content="✕  Remove"
+                                    Style="{StaticResource DangerButton}"
+                                    Command="{Binding RemoveSelectedCommand}"
+                                    IsEnabled="{Binding IsRunning, Converter={StaticResource InvBool}}"
+                                    Padding="12,7"/>
+                            <Button Content="↑  Up"
+                                    Style="{StaticResource GhostButton}"
+                                    Command="{Binding MoveUpCommand}"
+                                    IsEnabled="{Binding IsRunning, Converter={StaticResource InvBool}}"
+                                    Margin="4,0,0,0" Padding="12,7"/>
+                            <Button Content="↓  Down"
+                                    Style="{StaticResource GhostButton}"
+                                    Command="{Binding MoveDownCommand}"
+                                    IsEnabled="{Binding IsRunning, Converter={StaticResource InvBool}}"
+                                    Padding="12,7"/>
+                            <Rectangle Width="1" Fill="#FF2D3348" Margin="12,4"/>
+                            <Button Content="Clear All"
+                                    Style="{StaticResource GhostButton}"
+                                    Command="{Binding ClearCommand}"
+                                    IsEnabled="{Binding IsRunning, Converter={StaticResource InvBool}}"
+                                    Padding="12,7"/>
+
+                            <!-- stat pill -->
+                            <Border Background="#0A4F8EF7" BorderBrush="#FF2D3348" BorderThickness="1"
+                                    CornerRadius="4" Margin="20,0,0,0" Padding="10,3" VerticalAlignment="Center">
+                                <TextBlock FontSize="11" FontFamily="Consolas" Foreground="#FF4F8EF7">
+                                    <Run Text="{Binding MergeFiles.Count, Mode=OneWay}"/>
+                                    <Run Text=" file(s)"/>
+                                    <Run Text="  ·  " Foreground="#FF2D3348"/>
+                                    <Run Text="{Binding TotalSizeDisplay, Mode=OneWay}"/>
+                                </TextBlock>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- CONTENT ──────────────────────────────────────────────── -->
+                    <Grid Grid.Row="1" Margin="28,20,28,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>   <!-- 0 section label  -->
+                            <RowDefinition Height="8"/>      <!-- 1                -->
+                            <RowDefinition Height="*" MinHeight="100"/> <!-- 2 grid -->
+                            <RowDefinition Height="20"/>     <!-- 3                -->
+                            <RowDefinition Height="Auto"/>   <!-- 4 section label  -->
+                            <RowDefinition Height="12"/>     <!-- 5                -->
+                            <RowDefinition Height="Auto"/>   <!-- 6 output row     -->
+                            <RowDefinition Height="8"/>      <!-- 7                -->
+                            <RowDefinition Height="Auto"/>   <!-- 8 total size     -->
+                        </Grid.RowDefinitions>
+
+                        <!-- FILES TO MERGE label -->
+                        <StackPanel Grid.Row="0" Orientation="Horizontal">
+                            <Rectangle Width="3" Height="12" Fill="#FF4F8EF7"
+                                       RadiusX="1.5" RadiusY="1.5" Margin="0,0,9,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="FILES TO MERGE" Style="{StaticResource SectionLabel}"/>
+                            <TextBlock Text="  (order determines merge sequence)  —  drag files here to add"
+                                       FontSize="10.5" FontFamily="Segoe UI"
+                                       Foreground="#FF2D3348" VerticalAlignment="Center"/>
+                        </StackPanel>
+
+                        <!-- Drop zone: DataGrid + overlay -->
+                        <Grid Grid.Row="2"
+                              AllowDrop="True"
+                              DragEnter="MergeDrop_DragEnter"
+                              DragOver="MergeDrop_DragOver"
+                              DragLeave="MergeDrop_DragLeave"
+                              Drop="MergeDrop_Drop">
+
+                            <!-- DataGrid border -->
+                            <Border BorderBrush="#FF2D3348" BorderThickness="1"
+                                    CornerRadius="5" ClipToBounds="True">
+                                <DataGrid ItemsSource="{Binding MergeFiles}"
+                                          SelectedItem="{Binding SelectedFile, Mode=TwoWay}"
+                                          IsReadOnly="True"
+                                          IsEnabled="{Binding IsRunning, Converter={StaticResource InvBool}}">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="#" Binding="{Binding Order}"
+                                                            Width="48">
+                                            <DataGridTextColumn.ElementStyle>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource CellBase}">
+                                                    <Setter Property="Foreground" Value="#FF3A4060"/>
+                                                    <Setter Property="HorizontalAlignment" Value="Center"/>
+                                                </Style>
+                                            </DataGridTextColumn.ElementStyle>
+                                        </DataGridTextColumn>
+
+                                        <DataGridTextColumn Header="File Name" Binding="{Binding FileName}"
+                                                            Width="240">
+                                            <DataGridTextColumn.ElementStyle>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource CellBase}">
+                                                    <Setter Property="Foreground" Value="#FFD4DCF0"/>
+                                                    <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                                </Style>
+                                            </DataGridTextColumn.ElementStyle>
+                                        </DataGridTextColumn>
+
+                                        <DataGridTextColumn Header="Size" Binding="{Binding SizeDisplay}"
+                                                            Width="100">
+                                            <DataGridTextColumn.ElementStyle>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource CellBase}">
+                                                    <Setter Property="Foreground" Value="#FF6B748E"/>
+                                                    <Setter Property="HorizontalAlignment" Value="Right"/>
+                                                    <Setter Property="Padding" Value="0,9,12,9"/>
+                                                </Style>
+                                            </DataGridTextColumn.ElementStyle>
+                                        </DataGridTextColumn>
+
+                                        <DataGridTextColumn Header="Full Path" Binding="{Binding FilePath}"
+                                                            Width="*">
+                                            <DataGridTextColumn.ElementStyle>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource CellBase}">
+                                                    <Setter Property="Foreground" Value="#FF3A4060"/>
+                                                    <Setter Property="FontSize" Value="11"/>
+                                                    <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                                </Style>
+                                            </DataGridTextColumn.ElementStyle>
+                                        </DataGridTextColumn>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </Border>
+
+                            <!-- Drag-over overlay (shown while dragging over the drop zone) -->
+                            <Border CornerRadius="5"
+                                    Background="#1A4F8EF7"
+                                    BorderBrush="#FF4F8EF7"
+                                    BorderThickness="2"
+                                    IsHitTestVisible="False"
+                                    Visibility="{Binding IsDragOver, Converter={StaticResource BoolToVis}}">
+                                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <TextBlock Text="⊕" FontSize="36" Foreground="#FF4F8EF7"
+                                               HorizontalAlignment="Center" Margin="0,0,0,8"
+                                               FontFamily="Segoe UI Symbol"/>
+                                    <TextBlock Text="Drop files to add to merge list"
+                                               FontSize="14" FontWeight="SemiBold"
+                                               Foreground="#FF4F8EF7" HorizontalAlignment="Center"/>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Empty-state hint (no files, not dragging) -->
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
+                                        IsHitTestVisible="False">
+                                <StackPanel.Style>
+                                    <Style TargetType="StackPanel">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding MergeFiles.Count}" Value="0">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </StackPanel.Style>
+                                <TextBlock Text="No files added yet"
+                                           FontSize="13" FontFamily="Segoe UI"
+                                           Foreground="#FF2D3348" HorizontalAlignment="Center"/>
+                                <TextBlock Text="Use  ＋ Add Files  or drag from Explorer"
+                                           FontSize="11" FontFamily="Segoe UI"
+                                           Foreground="#FF2D3348" HorizontalAlignment="Center"
+                                           Margin="0,4,0,0"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- OUTPUT FILE label -->
+                        <StackPanel Grid.Row="4" Orientation="Horizontal">
+                            <Rectangle Width="3" Height="12" Fill="#FF4F8EF7"
+                                       RadiusX="1.5" RadiusY="1.5" Margin="0,0,9,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="OUTPUT FILE" Style="{StaticResource SectionLabel}"/>
+                        </StackPanel>
+
+                        <!-- Output path row -->
+                        <Grid Grid.Row="6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="8"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBox Grid.Column="0" Height="34"
+                                     Text="{Binding OutputFilePath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                     IsEnabled="{Binding IsRunning, Converter={StaticResource InvBool}}"/>
+                            <Button Grid.Column="2" Content="Save As…" Height="34" Padding="16,0"
+                                    Style="{StaticResource SecondaryButton}"
+                                    Command="{Binding BrowseOutputCommand}"
+                                    IsEnabled="{Binding IsRunning, Converter={StaticResource InvBool}}"/>
+                        </Grid>
+
+                        <!-- Total size summary -->
+                        <TextBlock Grid.Row="8" FontFamily="Consolas" FontSize="11"
+                                   Foreground="#FF3A4060" Margin="2,0,0,0">
+                            <Run Text="Total input size: "/>
+                            <Run Text="{Binding TotalSizeDisplay, Mode=OneWay}" Foreground="#FF6B748E"/>
+                        </TextBlock>
+                    </Grid>
+
+                    <!-- STATUS BAR (merge) ──────────────────────────────────── -->
+                    <Border Grid.Row="2" Background="#FF181B24"
+                            BorderBrush="#FF2D3348" BorderThickness="0,1,0,0"
+                            Padding="28,12,28,12">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="4"/>
+                                <RowDefinition Height="10"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <ProgressBar Grid.Row="0" Minimum="0" Maximum="1"
+                                         Value="{Binding Progress}"
+                                         Visibility="{Binding IsRunning, Converter={StaticResource BoolToVis}}"/>
+                            <Border Grid.Row="0" CornerRadius="2" Height="4" Background="#FF2DD4A0"
+                                    Visibility="{Binding IsComplete, Converter={StaticResource BoolToVis}}"/>
+
+                            <Grid Grid.Row="2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+
+                                <TextBlock Grid.Column="0"
+                                           Text="{Binding StatusMessage}"
+                                           FontFamily="Segoe UI" FontSize="12"
+                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                           Foreground="{Binding HasError, Converter={StaticResource BoolToStatusBrush}}"/>
+
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="16,0,0,0">
+                                    <!-- Open in Explorer — visible after successful merge -->
+                                    <Button Content="📂  Show in Explorer"
+                                            Style="{StaticResource GhostAccentButton}"
+                                            Command="{Binding OpenOutputFolderCommand}"
+                                            Visibility="{Binding IsComplete, Converter={StaticResource BoolToVis}}"
+                                            Margin="0,0,10,0" Padding="12,6"/>
+                                    <Button Content="Cancel"
+                                            Style="{StaticResource GhostButton}"
+                                            Command="{Binding CancelCommand}"
+                                            Visibility="{Binding IsRunning, Converter={StaticResource BoolToVis}}"
+                                            Margin="0,0,8,0"/>
+                                    <Button Content="Merge Files"
+                                            Style="{StaticResource PrimaryButton}"
+                                            Command="{Binding MergeCommand}"/>
+                                </StackPanel>
+                            </Grid>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+        </TabControl>
+    </Grid>
+</Window>

@@ -1,0 +1,16 @@
+kode.FileSplitMerge/
+├── kode.FileSplitMerge.csproj       .NET 9 WPF, CommunityToolkit.Mvvm
+├── App.xaml / App.xaml.cs
+├── MainWindow.xaml / .cs            DataContext = this (exposes SplitVm + MergeVm)
+├── Themes/
+│   └── Dark.xaml                    Full dark theme (TextBox, Button, DataGrid, Tabs, Progress, Scrollbar)
+├── Models/
+│   ├── SplitPartEntry.cs            ObservableObject — PartNumber, FileName, SizeBytes, FullOutputPath
+│   └── MergeFileEntry.cs            ObservableObject — Order, FilePath, SizeBytes (init)
+├── Services/
+│   └── FileSplitMergeService.cs     Async split/merge with 4MB buffered I/O + IProgress<double>
+├── Converters/
+│   └── Converters.cs                BoolToVis, InvBoolToVis, InvBool, ProgressToPercent, BoolToStatusBrush
+└── ViewModels/
+    ├── SplitViewModel.cs
+    └── MergeViewModel.cs
